@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { env, userAgent } from '../src/config.ts'
 
 test('env defaults', () => {
-  assert.deepEqual(env({}), { port: 3030, host: '127.0.0.1', dataDir: './data', basePath: '/gte-dashboard', gapMs: 10_000, autoRefresh: false, readOnly: false, nightly: { h: 23, m: 18 }, publicUrl: null, userAgent: 'gte-dashboard (+github.com/emreerkan/gte-dashboard)', requestCounts: 'page', ownerIps: [] })
+  assert.deepEqual(env({}), { port: 3030, host: '127.0.0.1', dataDir: './data', basePath: '/gte-dashboard', gapMs: 10_000, autoRefresh: false, readOnly: false, nightly: { h: 23, m: 18 }, publicUrl: null, userAgent: 'gte-dashboard (+github.com/emreerkan/gte-dashboard)', requestCounts: 'page', ownerIps: [], coreLockMs: 6 * 3_600_000, ceilingCount: 20 })
 })
 
 test('GAP_MS can slow the pace but never go below 10 s', () => {
@@ -54,3 +54,17 @@ test('OWNER_IPS: a comma-separated list, blanks dropped', () => {
   assert.deepEqual(env({}).ownerIps, [])
 })
 
+
+test('CORE_LOCK_H sets the core lock; below 1 h or not a number keeps a safe value', () => {
+  assert.equal(env({ CORE_LOCK_H: '4' }).coreLockMs, 4 * 3_600_000)
+  assert.equal(env({ CORE_LOCK_H: '1.5' }).coreLockMs, 1.5 * 3_600_000)
+  assert.equal(env({ CORE_LOCK_H: '0' }).coreLockMs, 3_600_000, 'minimum 1 h')
+  assert.equal(env({ CORE_LOCK_H: 'abc' }).coreLockMs, 6 * 3_600_000, 'bad value: default')
+})
+
+test('CEILING_PER_5MIN can only lower the ceiling (default 20), never below 1', () => {
+  assert.equal(env({ CEILING_PER_5MIN: '15' }).ceilingCount, 15)
+  assert.equal(env({ CEILING_PER_5MIN: '40' }).ceilingCount, 20, 'never higher than the default')
+  assert.equal(env({ CEILING_PER_5MIN: '0' }).ceilingCount, 1)
+  assert.equal(env({ CEILING_PER_5MIN: 'x' }).ceilingCount, 20)
+})

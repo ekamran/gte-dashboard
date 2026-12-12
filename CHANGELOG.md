@@ -9,6 +9,16 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-12
+
+### Added
+
+- `CORE_LOCK_H` (default 6, at least 1) and `CEILING_PER_5MIN` (default 20, can only be lowered) environment variables: a host changes the core lock and the ceiling without a new release.
+
+### Changed
+
+- The global ceiling is 20 requests in 5 minutes (was 25): 429s came at 21 and at 25.
+
 ## [0.11.1] - 2026-12-12
 
 ### Changed
@@ -167,7 +177,8 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 - Project store with atomic JSON persistence.
 - HTTP server, dashboard page and locale list.
 
-[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.9.0...v0.10.0

@@ -50,14 +50,14 @@ one-click links into translate.wordpress.org.
 Apart from the night run (below), neither loading nor using the page fetches anything upstream. Core
 data refreshes when a person presses **Refresh core data**: the server refreshes the
 default view (no release branch, or one of the latest three) if it is older than 6 hours
-(the core lock, `CORE_MIN_AGE_MS`), and the old release branches if they are older than 24
+(the core lock, `CORE_LOCK_H`), and the old release branches if they are older than 24
 hours (their originals do not change and their translations rarely do). A per-row button
 refreshes one project if it is older than 15 minutes (`ROW_MIN_AGE_MS`; it ignores the core
 lock). Row presses are limited per client IP (`cf-connecting-ip` from the local proxy): the
 waits between presses are 0, 10, 20, 30 and 40 s; after the fifth press the row buttons close
 for 50 s (a countdown shows it), and at most 5 projects of one IP wait or run in the queue. While
 the core lock holds, the page disables Refresh core data and shows when it opens again. All
-requests to translate.wordpress.org together stay under 25 in any 5 minutes (`CEILING`). The default view goes first. The server refreshes in the background
+requests to translate.wordpress.org together stay at most 20 in any 5 minutes (`CEILING_PER_5MIN`). The default view goes first. The server refreshes in the background
 through one serial queue: one request at a time, at least 10 s apart (`GAP_MS`), with a
 cache-busting query. One API answer holds every locale, so one GTE's refresh updates the
 data for everyone. The page shows the progress and an estimate of the time left, in the
@@ -74,7 +74,7 @@ owner while developing. A request from an owner IP skips them only in dev mode (
 `x-gte-dashboard-dev: 1`); without it, the owner sees the site as everyone does. `GET /api/me`
 tells the page `{ ownerIp, dev }`: only an owner IP sees the Developer mode toggle at the top
 right, and the toggle (kept in this browser as `gte-dashboard:dev`) sends the header. Anyone
-behind an owner IP can use the toggle. `CEILING` and `GAP_MS` still apply: those presses wait in the same queue.
+behind an owner IP can use the toggle. `CEILING_PER_5MIN` and `GAP_MS` still apply: those presses wait in the same queue.
 
 After a deploy, an open page shows a notice in the bottom right corner: a new version is
 available, refresh the page. The page asks `GET /api/version` (`{ version, build, changes }`,
@@ -175,6 +175,8 @@ Environment:
 | `SLACK_BOT_TOKEN`, `SLACK_CHANNEL` | unset | both set: when the automatic stop trips, a Slack bot posts a notice to the channel (ID or name; the bot needs `chat:write` and must be in the channel). Put the token in a root-only `EnvironmentFile`, not in a unit file |
 | `REQUEST_COUNTS` | `page` | where the Requests panel gets a plugin's counts (up to 8 plugins per press). `page`: 1 locale page per plugin (HTML: the 4 sub-projects for that locale). `api`: 4 API calls per plugin (one per sub-project; answers are shared by every locale). Themes always use the API (1 call). The HTML can change without notice: if the parser fails, that plugin shows no counts and the log has `extras: projpage:…: source changed`; set `api` and restart |
 | `GAP_MS` | `10000` | pause between upstream requests; can only be raised (a host whose IP gets 429s needs more) |
+| `CORE_LOCK_H` | `6` | core lock in hours: no button refreshes core data of the default view younger than this; at least 1 |
+| `CEILING_PER_5MIN` | `20` | most requests to translate.wordpress.org in any 5 minutes; can only be lowered |
 
 ## Projects
 

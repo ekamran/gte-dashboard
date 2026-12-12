@@ -3,7 +3,7 @@ import { Fragment, useEffect, useId, useState } from 'react'
 import { VERSION } from '@/components/site-header'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { VERSION_CHECK_MS, checkDue, missedReleases, newRelease, pageBuild, type ChangeRelease, type Release } from '@/lib/version'
+import { VERSION_CHECK_MS, createVersionWatcher, pageBuild, type Notice } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
 /** Changelog items are Markdown lines: show `code` spans, the rest as plain text. */
@@ -18,24 +18,21 @@ function Inline({ text }: { text: string }) {
  * an old tab must not stay old. The Vite dev server has no build ID, so it never shows there.
  */
 export function NewVersion() {
-  const [release, setRelease] = useState<(Release & { missed: ChangeRelease[] }) | null>(null)
+  const [release, setRelease] = useState<Notice | null>(null)
   const [open, setOpen] = useState(false)
   const listId = useId()
 
   useEffect(() => {
     const own = pageBuild([...document.scripts].map((s) => s.src))
     if (!own) return
-    let last = 0
-    let found = false
-    const check = async () => {
-      if (found || document.visibilityState !== 'visible' || !checkDue(last, Date.now())) return
-      last = Date.now()
-      try {
-        const { body } = await api.version()
-        const r = body ? newRelease(own, VERSION, body) : null
-        if (r && body) { found = true; setRelease({ ...r, missed: missedReleases(VERSION, body.changes) }) }
-      } catch { /* offline: try again at the next check */ }
-    }
+    const w = createVersionWatcher({
+      own,
+      ownVersion: VERSION,
+      fetch: async () => (await api.version()).body,
+      now: Date.now,
+      onChange: setRelease,
+    })
+    const check = () => { if (document.visibilityState === 'visible') void w.check() }
     const timer = setInterval(check, VERSION_CHECK_MS)
     document.addEventListener('visibilitychange', check)
     window.addEventListener('focus', check)

@@ -9,6 +9,12 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-12
+
+### Fixed
+
+- New-version notice: the open page kept checking only until the first notice. After a second deploy it still showed the first one. It now updates to the newest version, and What changed lists every release the page does not have.
+
 ## [0.12.0] - 2026-12-12
 
 ### Added
@@ -177,7 +183,8 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 - Project store with atomic JSON persistence.
 - HTTP server, dashboard page and locale list.
 
-[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.10.0...v0.11.0

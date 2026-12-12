@@ -49,3 +49,26 @@ export function compareVersions(a: string, b: string): number {
 export function missedReleases(ownVersion: string, changes: ChangeRelease[] | undefined): ChangeRelease[] {
   return (changes ?? []).filter((r) => compareVersions(r.version, ownVersion) > 0)
 }
+
+export type Notice = Release & { build: string; missed: ChangeRelease[] }
+
+/**
+ * Asks the server for its build and reports each new one. It keeps asking after the first
+ * notice: a second deploy while the notice is open updates it (newest version, every missed release).
+ */
+export function createVersionWatcher(o: { own: string; ownVersion: string; fetch: () => Promise<ServerVersion | null>; now: () => number; onChange: (n: Notice) => void }) {
+  let last = -Infinity
+  let shown: string | null = null
+  return {
+    async check(): Promise<void> {
+      if (!checkDue(last, o.now())) return
+      last = o.now()
+      let body: ServerVersion | null
+      try { body = await o.fetch() } catch { return /* offline: try again at the next check */ }
+      const r = body ? newRelease(o.own, o.ownVersion, body) : null
+      if (!r || !body?.build || body.build === shown) return
+      shown = body.build
+      o.onChange({ ...r, build: body.build, missed: missedReleases(o.ownVersion, body.changes) })
+    },
+  }
+}

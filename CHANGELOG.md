@@ -9,6 +9,16 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-12
+
+### Changed
+
+- Core lock is 6 hours again (was 4 hours).
+
+### Fixed
+
+- A project that got an HTTP 429 moved to the end of the next run, so it kept its old data for days and set "Core data: oldest". It now keeps its place and the next run retries it first.
+
 ## [0.11.0] - 2026-12-11
 
 ### Changed
@@ -157,7 +167,8 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 - Project store with atomic JSON persistence.
 - HTTP server, dashboard page and locale list.
 
-[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.8.0...v0.9.0

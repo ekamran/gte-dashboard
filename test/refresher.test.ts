@@ -360,3 +360,24 @@ test('force (owner): refreshOne and refreshAll ignore the minimum ages', async (
   await h.r.idle()
   assert.deepEqual([...h.fetched()].sort(), ['a', 'a', 'b'])
 })
+
+test('a 429 on a project does not move it behind the others: the next run retries it first', async () => {
+  const h = setup(['a', 'b', 'c'])
+  h.store.saveOk('a', [], T0 - 50 * 60 * MIN)
+  h.store.saveError('a', 'HTTP 429 (no Retry-After)', T0 - 1 * MIN)
+  h.store.saveOk('b', [], T0 - 20 * MIN)
+  h.store.saveOk('c', [], T0 - 30 * MIN)
+  h.r.onPageView()
+  await h.r.idle()
+  assert.deepEqual(h.fetched(), ['a', 'c', 'b'])
+})
+
+test('a project-specific error (404) still waits like a fresh project', async () => {
+  const h = setup(['a', 'b'])
+  h.store.saveOk('a', [], T0 - 50 * 60 * MIN)
+  h.store.saveError('a', 'HTTP 404', T0 - 1 * MIN)
+  h.store.saveOk('b', [], T0 - 20 * MIN)
+  h.r.onPageView()
+  await h.r.idle()
+  assert.deepEqual(h.fetched(), ['b'])
+})

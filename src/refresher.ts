@@ -43,11 +43,16 @@ export function createRefresher(o: RefresherOptions) {
   const rowMinAge = o.rowMinAgeMs ?? minAge
   const gate = o.gate ?? createGate({ name: 'refresh', now, log })
   const paused = gate.paused
-  /** Last attempt, successful or not: a failing project waits like a fresh one. */
+  /**
+   * Last attempt, successful or not: a failing project waits like a fresh one.
+   * A 429 is not the project's fault (the whole host is blocked), so it does not count:
+   * the project keeps its place and the next run retries it first.
+   */
   const lastAttempt = (path: string): number | null => {
     const e = o.store.get(path)
     if (!e) return null
-    const times = [e.fetchedAt, e.errorAt].filter((x): x is number => x !== null)
+    const errorAt = e.error !== null && /^HTTP 429\b/.test(e.error) ? null : e.errorAt
+    const times = [e.fetchedAt, errorAt].filter((x): x is number => x !== null)
     return times.length ? Math.max(...times) : null
   }
   const olderThan = (path: string, ms: number) => {

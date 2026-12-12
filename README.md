@@ -49,7 +49,7 @@ one-click links into translate.wordpress.org.
 
 Apart from the night run (below), neither loading nor using the page fetches anything upstream. Core
 data refreshes when a person presses **Refresh core data**: the server refreshes the
-default view (no release branch, or one of the latest three) if it is older than 4 hours
+default view (no release branch, or one of the latest three) if it is older than 6 hours
 (the core lock, `CORE_MIN_AGE_MS`), and the old release branches if they are older than 24
 hours (their originals do not change and their translations rarely do). A per-row button
 refreshes one project if it is older than 15 minutes (`ROW_MIN_AGE_MS`; it ignores the core

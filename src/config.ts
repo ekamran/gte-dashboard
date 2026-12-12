@@ -28,8 +28,8 @@ export const MAX_AGE_MS = 900_000
 export const OLD_BRANCH_MAX_AGE_MS = 86_400_000
 /** Refresh buttons refresh projects older than this. */
 export const MIN_AGE_MS = 120_000
-/** Core lock: no button refreshes core data younger than this (owner: 6 h on 2026-12-04, 4 h on 2026-12-08). */
-export const CORE_MIN_AGE_MS = 4 * 3_600_000
+/** Core lock: no button refreshes core data younger than this (owner: 6 h on 2026-12-04, 4 h on 2026-12-08, 6 h on 2026-12-12). */
+export const CORE_MIN_AGE_MS = 6 * 3_600_000
 /** Row refresh button: its own minimum age per project, for every person (it ignores the core lock). */
 export const ROW_MIN_AGE_MS = 15 * 60_000
 /** Global ceiling towards translate.wordpress.org: at most this many requests in 5 min. */

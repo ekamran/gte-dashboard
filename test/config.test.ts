@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { env, userAgent } from '../src/config.ts'
 
 test('env defaults', () => {
-  assert.deepEqual(env({}), { port: 3030, host: '127.0.0.1', dataDir: './data', basePath: '/gte-dashboard', gapMs: 10_000, autoRefresh: false, readOnly: false, nightly: { h: 23, m: 18 }, publicUrl: null, userAgent: 'gte-dashboard (+github.com/emreerkan/gte-dashboard)', requestCounts: 'page', ownerIps: [], coreLockMs: 6 * 3_600_000, ceilingCount: 20 })
+  assert.deepEqual(env({}), { port: 3030, host: '127.0.0.1', dataDir: './data', basePath: '/gte-dashboard', gapMs: 10_000, autoRefresh: false, readOnly: false, nightly: { h: 23, m: 18 }, publicUrl: null, userAgent: 'gte-dashboard (+github.com/emreerkan/gte-dashboard)', requestCounts: 'page', ownerIps: [], coreLockMs: 6 * 3_600_000, ceilingApi: 20, ceilingPages: 5 })
 })
 
 test('GAP_MS can slow the pace but never go below 10 s', () => {
@@ -62,9 +62,13 @@ test('CORE_LOCK_H sets the core lock; below 1 h or not a number keeps a safe val
   assert.equal(env({ CORE_LOCK_H: 'abc' }).coreLockMs, 6 * 3_600_000, 'bad value: default')
 })
 
-test('CEILING_PER_5MIN can only lower the ceiling (default 20), never below 1', () => {
-  assert.equal(env({ CEILING_PER_5MIN: '15' }).ceilingCount, 15)
-  assert.equal(env({ CEILING_PER_5MIN: '40' }).ceilingCount, 20, 'never higher than the default')
-  assert.equal(env({ CEILING_PER_5MIN: '0' }).ceilingCount, 1)
-  assert.equal(env({ CEILING_PER_5MIN: 'x' }).ceilingCount, 20)
+test('CEILING_API_PER_5MIN and CEILING_PAGES_PER_5MIN: 1 to 20; defaults 20 API calls and 5 pages', () => {
+  assert.equal(env({ CEILING_API_PER_5MIN: '15' }).ceilingApi, 15)
+  assert.equal(env({ CEILING_API_PER_5MIN: '40' }).ceilingApi, 20, 'never higher than 20')
+  assert.equal(env({ CEILING_API_PER_5MIN: '0' }).ceilingApi, 1)
+  assert.equal(env({ CEILING_API_PER_5MIN: 'x' }).ceilingApi, 20)
+  assert.equal(env({ CEILING_PAGES_PER_5MIN: '3' }).ceilingPages, 3)
+  assert.equal(env({ CEILING_PAGES_PER_5MIN: '10' }).ceilingPages, 10)
+  assert.equal(env({ CEILING_PAGES_PER_5MIN: '99' }).ceilingPages, 20)
+  assert.equal(env({ CEILING_PAGES_PER_5MIN: 'x' }).ceilingPages, 5)
 })

@@ -9,6 +9,12 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-13
+
+### Changed
+
+- The ceiling counts API calls and HTML pages separately: at most 20 API calls (`CEILING_API_PER_5MIN`) and 5 pages (`CEILING_PAGES_PER_5MIN`) in any 5 minutes, each 1 to 20. A 429 came on the 3rd page after 17 hours without requests, so pages need a stricter limit. `CEILING_PER_5MIN` is gone.
+
 ## [0.12.1] - 2026-12-12
 
 ### Fixed
@@ -183,7 +189,8 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 - Project store with atomic JSON persistence.
 - HTTP server, dashboard page and locale list.
 
-[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.0...v0.11.1

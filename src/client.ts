@@ -39,11 +39,12 @@ export type ClientOptions = {
   userAgent?: string
   /** Gets one line with the recent traffic after a 429. */
   log?: (m: string) => void
-  /** At most `count` requests start in any `windowMs` (all callers of this client together). */
-  ceiling?: { count: number; windowMs: number }
+  /** At most `api` API calls and `page` HTML pages start in any `windowMs` (all callers of this client together), counted separately. */
+  ceiling?: Ceiling
 }
 
 const MIN = 60_000
+export type Ceiling = { api: number; page: number; windowMs: number }
 /** API calls go to /api/; every other URL on the host is an HTML page. */
 const kindOf = (url: string): 'page' | 'api' => (url.includes('/api/') ? 'api' : 'page')
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -70,15 +71,15 @@ export function createClient(deps: ClientDeps = {}, opts: ClientOptions = {}): C
     const part = (win: number) => `${plural(count('page', win), 'page', 'pages')}, ${plural(count('api', win), 'API call', 'API calls')}`
     return `${name}: 429 on ${kind === 'page' ? 'a page' : 'an API call'}; sent in the last 5 min: ${part(5 * MIN)}; last 15 min: ${part(15 * MIN)}; last 60 min: ${part(60 * MIN)}`
   }
-  /** Start times inside the ceiling window. */
-  let starts: number[] = []
-  async function room(): Promise<void> {
+  /** Start times inside the ceiling window, per kind. */
+  const starts: Record<'page' | 'api', number[]> = { page: [], api: [] }
+  async function room(kind: 'page' | 'api'): Promise<void> {
     const c = opts.ceiling
     if (!c) return
     for (;;) {
-      starts = starts.filter((s) => s > now() - c.windowMs)
-      if (starts.length < c.count) return
-      await sleep(starts[0] + c.windowMs - now())
+      starts[kind] = starts[kind].filter((s) => s > now() - c.windowMs)
+      if (starts[kind].length < c[kind]) return
+      await sleep(starts[kind][0] + c.windowMs - now())
     }
   }
   let networkFailures = 0
@@ -94,8 +95,8 @@ export function createClient(deps: ClientDeps = {}, opts: ClientOptions = {}): C
       }
       const wait = lastEnd + gapMs - now()
       if (wait > 0) await sleep(wait)
-      await room()
-      starts.push(now())
+      await room(kindOf(url))
+      starts[kindOf(url)].push(now())
       let retryAfter: number | undefined
       sent.push({ at: now(), kind: kindOf(url) })
       try {

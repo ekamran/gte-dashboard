@@ -154,12 +154,26 @@ test('a 429 logs the traffic before it: pages and API calls in the last 5, 15 an
   assert.deepEqual(lines, ['translate.wordpress.org: 429 on a page; sent in the last 5 min: 2 pages, 1 API call; last 15 min: 2 pages, 2 API calls; last 60 min: 2 pages, 2 API calls'])
 })
 
-test('ceiling: at most N requests in the window; the next one waits for room', async () => {
+test('ceiling: at most N API calls in the window; the next one waits for room', async () => {
   let t = 0
   const starts: number[] = []
   const fetch = (async () => { starts.push(t); return new Response('{}', { status: 200 }) }) as unknown as typeof globalThis.fetch
-  const client = createClient({ fetch, sleep: async (ms) => { t += ms }, now: () => t }, { gapMs: 10_000, ceiling: { count: 3, windowMs: 60_000 } })
+  const client = createClient({ fetch, sleep: async (ms) => { t += ms }, now: () => t }, { gapMs: 10_000, ceiling: { api: 3, page: 3, windowMs: 60_000 } })
   for (let i = 0; i < 4; i++) await client.get('https://example.test/api/x/')
   assert.deepEqual(starts.slice(0, 3), [0, 10_000, 20_000])
   assert.equal(starts[3], 60_000, 'the 4th waits until the 1st leaves the window')
+})
+
+test('ceiling: API calls and HTML pages are counted separately', async () => {
+  let t = 0
+  const starts: [string, number][] = []
+  const fetch = (async (url: string) => { starts.push([url.includes('/api/') ? 'api' : 'page', t]); return new Response('{}', { status: 200 }) }) as unknown as typeof globalThis.fetch
+  const client = createClient({ fetch, sleep: async (ms) => { t += ms }, now: () => t }, { gapMs: 10_000, ceiling: { api: 5, page: 2, windowMs: 60_000 } })
+  await client.get('https://example.test/locale/tr/a/')
+  await client.get('https://example.test/locale/tr/b/')
+  await client.get('https://example.test/api/x/')
+  await client.get('https://example.test/api/y/')
+  assert.deepEqual(starts, [['page', 0], ['page', 10_000], ['api', 20_000], ['api', 30_000]], 'two pages do not use the API room')
+  await client.get('https://example.test/locale/tr/c/')
+  assert.deepEqual(starts[4], ['page', 60_000], 'the 3rd page waits until the 1st page leaves the window')
 })

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseChangelog } from './changelog.ts'
-import { createClient } from './client.ts'
+import { createClient, type Ceiling } from './client.ts'
 import { createExtras, type ExtrasEntry } from './extras.ts'
 import { createGate, type GateState } from './gate.ts'
 import { CEILING, LOCALE_MIN_AGE_MS, ROW_MIN_AGE_MS, env } from './config.ts'
@@ -42,7 +42,7 @@ const stop = createStop({
 })
 const readOnly = () => cfg.readOnly || stop.stoppedAt() !== null
 const guarded: typeof fetch = (input, init) => (readOnly() ? blocked() : globalThis.fetch(input, init))
-function host(name: string, gapMs?: number, ceiling?: { count: number; windowMs: number }) {
+function host(name: string, gapMs?: number, ceiling?: Ceiling) {
   const key = `gate:${name}`
   const gate = createGate({
     name,
@@ -57,7 +57,7 @@ function host(name: string, gapMs?: number, ceiling?: { count: number; windowMs:
   return { get: client.get, gate }
 }
 // One gate per host: a 429 on translate.wordpress.org stops the project refresh and the extras.
-const translate = host('translate.wordpress.org', cfg.gapMs, { ...CEILING, count: cfg.ceilingCount })
+const translate = host('translate.wordpress.org', cfg.gapMs, { api: cfg.ceilingApi, page: cfg.ceilingPages, windowMs: CEILING.windowMs })
 const make = host('make.wordpress.org')
 const refresher = createRefresher({ get: translate.get, gate: translate.gate, store, projects: () => projects, gapMs: cfg.gapMs, minAgeMs: cfg.coreLockMs, rowMinAgeMs: ROW_MIN_AGE_MS })
 const rowLimiter = createRowLimiter({ pending: () => refresher.pending().paths })
@@ -125,7 +125,7 @@ const server = createServer({ basePath: cfg.basePath, publicDir, projects: () =>
 server.listen(cfg.port, cfg.host, () => {
   const paused = translate.gate.pausedUntil()
   console.log(
-    `gte-dashboard: ${cfg.readOnly ? 'READ-ONLY (no requests to wordpress.org), ' : ''}${stop.stoppedAt() !== null ? `STOPPED since ${new Date(stop.stoppedAt()!).toISOString()} after repeated blocks (delete ${join(cfg.dataDir, 'stop.json')} and restart to clear), ` : ''}${projects.length} projects, ${store.all().size} cached, ${cfg.gapMs / 1000} s between requests, core lock ${cfg.coreLockMs / 3_600_000} h (row buttons ${ROW_MIN_AGE_MS / 60_000} min, 5 per IP), at most ${cfg.ceilingCount} requests in ${CEILING.windowMs / 60_000} min, locale panels ${LOCALE_MIN_AGE_MS / 60_000} min, request counts from the ${cfg.requestCounts === 'page' ? 'locale page' : 'API'}, auto refresh ${cfg.autoRefresh ? 'on' : 'off'}${cfg.ownerIps.length ? `, ${cfg.ownerIps.length} owner IP(s) without limits in dev mode` : ''}, Slack notices ${slack ? 'on' : 'off'}` +
+    `gte-dashboard: ${cfg.readOnly ? 'READ-ONLY (no requests to wordpress.org), ' : ''}${stop.stoppedAt() !== null ? `STOPPED since ${new Date(stop.stoppedAt()!).toISOString()} after repeated blocks (delete ${join(cfg.dataDir, 'stop.json')} and restart to clear), ` : ''}${projects.length} projects, ${store.all().size} cached, ${cfg.gapMs / 1000} s between requests, core lock ${cfg.coreLockMs / 3_600_000} h (row buttons ${ROW_MIN_AGE_MS / 60_000} min, 5 per IP), at most ${cfg.ceilingApi} API calls and ${cfg.ceilingPages} pages in ${CEILING.windowMs / 60_000} min, locale panels ${LOCALE_MIN_AGE_MS / 60_000} min, request counts from the ${cfg.requestCounts === 'page' ? 'locale page' : 'API'}, auto refresh ${cfg.autoRefresh ? 'on' : 'off'}${cfg.ownerIps.length ? `, ${cfg.ownerIps.length} owner IP(s) without limits in dev mode` : ''}, Slack notices ${slack ? 'on' : 'off'}` +
       (resumed ? `, resuming a run of ${resumed}` : '') +
       (paused ? `, paused until ${new Date(paused).toISOString()}` : '') +
       `, night run ${cfg.nightly ? `${String(cfg.nightly.h).padStart(2, '0')}:${String(cfg.nightly.m).padStart(2, '0')} UTC` : 'off'}` +

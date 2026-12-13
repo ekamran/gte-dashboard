@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { derive, listCount, queueTotals, stringTotals } from '../web/src/lib/derive.ts'
-import { applyBranchFilter, branchOf, coreOldest, countTabs, filterRows, formatAge, formatEta, latestBranches, latestOnly, localeFromSearch, startLocale, hiddenFor, toggleHidden, doneFor, toggleDone, pruneDone, splitRequests, setDone, selectionState, openTabs, projectPath, namesText, rangeIds, panelBlocked, panelSource, recentFrom, visitRecent, removeRecent, RECENT_MAX, localeRefresh, queueText, activePause, autoPanels, coreLock, durationText, rowLimitState, sortRows, unknownNote, viewDue, shortcuts, projectLink, otherLocales, queueScope } from '../web/src/lib/logic.ts'
+import { applyBranchFilter, branchOf, coreOldest, countTabs, filterRows, formatAge, formatEta, latestBranches, latestOnly, localeFromSearch, startLocale, hiddenFor, toggleHidden, doneFor, toggleDone, pruneDone, splitRequests, setDone, selectionState, openTabs, projectPath, namesText, rangeIds, panelBlocked, panelSource, recentFrom, visitRecent, removeRecent, RECENT_MAX, localeRefresh, queueText, activePause, autoPanels, coreLock, durationText, resumeText, rowLimitState, sortRows, unknownNote, viewDue, shortcuts, projectLink, otherLocales, queueScope } from '../web/src/lib/logic.ts'
 
 const r = (o) => ({ path: 'x', label: 'x', state: 'ok', waiting: 0, untranslated: 0, fuzzy: 0, percent: 100, fetchedAt: 0, needsReview: false, needsTranslation: false, ...o })
 
@@ -500,4 +500,12 @@ test('queueScope: which pages of the list the table shows', () => {
   assert.equal(queueScope({ pages: 4, loaded: 2, pending: false }, 'plugins', 'most'), "Pages 1-2 of 4 of the locale's plugins list on translate.wordpress.org.")
   assert.equal(queueScope({ pages: 48, loaded: 1, pending: false }, 'plugins', 'most'), "Page 1 of 48 of the locale's plugins list on translate.wordpress.org. Up to 5 pages are read in full.")
   assert.equal(queueScope({ pages: 3, loaded: 1, pending: false }, 'plugins', 'oldest'), "Page 1 of 3 of the locale's plugins list on translate.wordpress.org. Oldest first reads only page 1; Most first reads up to 5 pages.")
+})
+
+test('resumeText: when an automatic stop ends; null means the maintainer clears it', () => {
+  const now = 1_800_000_000_000
+  assert.equal(resumeText(null, now, () => 'x'), 'The maintainer will check it before refresh comes back.')
+  assert.equal(resumeText(now + 5 * 3_600_000, now, () => 'Sun 18:30'), 'Refresh comes back on its own at Sun 18:30, in about 5 hours.')
+  assert.equal(resumeText(now + 20 * 60_000, now, () => 'Sun 18:30'), 'Refresh comes back on its own at Sun 18:30, in about 20 minutes.')
+  assert.equal(resumeText(now - 1000, now, () => 'Sun 18:30'), 'Refresh comes back on its own in a moment.')
 })

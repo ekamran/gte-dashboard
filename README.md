@@ -104,8 +104,10 @@ at once: requests start again with a button press or the next scheduled night ru
 
 The automatic stop: the third block (429, 401/403/407/451) from a wordpress.org host within 24
 hours switches the service to read-only behavior by itself, writes `DATA_DIR/stop.json` and
-logs it. The page explains it. The stop survives restarts; to clear it, stop the service,
-delete `stop.json` and start it again.
+logs it. The page explains it. The stop survives restarts. If all blocks in the last 24 hours
+were 429s, the stop ends on its own after `STOP_HOURS` (`resumeAt` in `stop.json`; edit it to
+end the stop sooner or later); the file and its block times stay. If one was a 401/403/407/451,
+only the owner clears it: stop the service, delete `stop.json` and start it again.
 
 Upstream politeness: User-Agent `gte-dashboard (+<PUBLIC_URL without https://>)`, or
 `gte-dashboard (+github.com/emreerkan/gte-dashboard)` without `PUBLIC_URL`. A 429
@@ -172,10 +174,11 @@ Environment:
 | `PUBLIC_URL` | unset | the page's public address (`https://example.org/gte-dashboard`); the share preview (`og:image`) needs it; also the contact in the User-Agent |
 | `DATA_DIR` | `./data` | holds `store.json` (last good answer per project), `extras.json` (locale panels) `stop.json` (block times; the automatic stop) and `state.json` (per host: pause end, last request time, extras budget; the unfinished refresh run at shutdown; panel button presses per locale; the last night run) |
 | `BASE_PATH` | `/gte-dashboard` | public path prefix |
-| `SLACK_BOT_TOKEN`, `SLACK_CHANNEL` | unset | both set: when the automatic stop trips, a Slack bot posts a notice to the channel (ID or name; the bot needs `chat:write` and must be in the channel). Put the token in a root-only `EnvironmentFile`, not in a unit file |
+| `SLACK_BOT_TOKEN`, `SLACK_CHANNEL` | unset | both set: when the automatic stop trips or ends on its own, a Slack bot posts a notice to the channel (ID or name; the bot needs `chat:write` and must be in the channel). Put the token in a root-only `EnvironmentFile`, not in a unit file |
 | `REQUEST_COUNTS` | `page` | where the Requests panel gets a plugin's counts (up to 8 plugins per press). `page`: 1 locale page per plugin (HTML: the 4 sub-projects for that locale). `api`: 4 API calls per plugin (one per sub-project; answers are shared by every locale). Themes always use the API (1 call). The HTML can change without notice: if the parser fails, that plugin shows no counts and the log has `extras: projpage:…: source changed`; set `api` and restart |
 | `GAP_MS` | `10000` | pause between upstream requests; can only be raised (a host whose IP gets 429s needs more) |
 | `CORE_LOCK_H` | `6` | core lock in hours: no button refreshes core data of the default view younger than this; at least 1 |
+| `STOP_HOURS` | `24` | how long an automatic stop lasts when all its blocks were 429s; at least 1 |
 | `CEILING_API_PER_5MIN` | `20` | most API calls to translate.wordpress.org in any 5 minutes; 1 to 20 |
 | `CEILING_PAGES_PER_5MIN` | `5` | most HTML pages (`/locale/...`) from translate.wordpress.org in any 5 minutes, counted apart from API calls; 1 to 20 |
 

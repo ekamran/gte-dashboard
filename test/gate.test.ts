@@ -93,11 +93,11 @@ test('stepped pause: the pause count survives a restart', () => {
 
 test('a pause for a block status (429, 403, …) calls onBlock; 5xx, network and parse pauses do not', () => {
   const blocks: number[] = []
-  const g = createGate({ name: 'h', now: () => T0, log: () => {}, onBlock: () => blocks.push(1) })
+  const g = createGate({ name: 'h', now: () => T0, log: () => {}, onBlock: (status) => blocks.push(status) })
   g.pause(undefined, 503)
   g.pause(undefined)
   assert.equal(blocks.length, 0)
   g.pause(60_000, 429)
   g.pause(undefined, 403)
-  assert.equal(blocks.length, 2)
+  assert.deepEqual(blocks, [429, 403], 'with the status: the stop treats a 403 differently')
 })

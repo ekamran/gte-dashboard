@@ -47,7 +47,7 @@ export const PAUSE_MS = 900_000
 /** The pause grows with each pause in the last 24 h: 15, 30, 60, then 120 min. */
 export const PAUSE_STEPS_MS = [PAUSE_MS, 2 * PAUSE_MS, 4 * PAUSE_MS, 8 * PAUSE_MS]
 
-export function env(e: NodeJS.ProcessEnv = process.env): { port: number; host: string; dataDir: string; basePath: string; gapMs: number; autoRefresh: boolean; readOnly: boolean; nightly: UtcTime | null; publicUrl: string | null; userAgent: string; requestCounts: 'api' | 'page'; ownerIps: string[]; coreLockMs: number; ceilingApi: number; ceilingPages: number } {
+export function env(e: NodeJS.ProcessEnv = process.env): { port: number; host: string; dataDir: string; basePath: string; gapMs: number; autoRefresh: boolean; readOnly: boolean; nightly: UtcTime | null; publicUrl: string | null; userAgent: string; requestCounts: 'api' | 'page'; ownerIps: string[]; coreLockMs: number; ceilingApi: number; ceilingPages: number; stopMs: number } {
   const basePath = (e.BASE_PATH ?? '/gte-dashboard').replace(/\/+$/, '')
   // The public address (e.g. https://example.org/gte-dashboard): share preview image, User-Agent.
   // `1`: serve the saved data only. No request goes to wordpress.org, and the night run is off.
@@ -76,12 +76,19 @@ export function env(e: NodeJS.ProcessEnv = process.env): { port: number; host: s
     // API calls and HTML pages have separate ceilings, each 1 to CEILING_MAX.
     ceilingApi: ceiling(e.CEILING_API_PER_5MIN, CEILING.api),
     ceilingPages: ceiling(e.CEILING_PAGES_PER_5MIN, CEILING.page),
+    // How long an automatic stop (3 blocks in 24 h, all 429) lasts before refresh comes back on its own.
+    stopMs: hours(e.STOP_HOURS, 24),
   }
 }
 
 function coreLock(v: string | undefined): number {
+  return hours(v, CORE_MIN_AGE_MS / 3_600_000)
+}
+
+/** Hours from the environment, at least 1 h; empty or not a number gives the default. */
+function hours(v: string | undefined, fallbackH: number): number {
   const h = Number(v)
-  return v === undefined || v.trim() === '' || !Number.isFinite(h) ? CORE_MIN_AGE_MS : Math.max(CORE_LOCK_FLOOR_MS, h * 3_600_000)
+  return v === undefined || v.trim() === '' || !Number.isFinite(h) ? fallbackH * 3_600_000 : Math.max(CORE_LOCK_FLOOR_MS, h * 3_600_000)
 }
 
 function ceiling(v: string | undefined, fallback: number): number {

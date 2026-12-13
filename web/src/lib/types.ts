@@ -7,7 +7,7 @@ export type Links = { set: string; waiting: string; untranslated: string; fuzzy:
 export type Row = RowLike & { stale: boolean; error: string | null; lastModified: string | null; links: Links | null; refresh: 'current' | 'queued' | null }
 
 export type Progress = { done: number; total: number; etaMs: number }
-export type Status = { locale: LocaleInfo; now: number; refreshing: boolean; pausedUntil: number | null; progress: Progress | null; autoRefresh: boolean; readOnly?: boolean; stoppedAt?: number | null; minAgeMs?: number | null; rowMinAgeMs?: number | null; rowLimit?: { used: number; max: number; nextAt: number | null; pending: number } | null; rows: Row[] }
+export type Status = { locale: LocaleInfo; now: number; refreshing: boolean; pausedUntil: number | null; progress: Progress | null; autoRefresh: boolean; readOnly?: boolean; stoppedAt?: number | null; resumeAt?: number | null; minAgeMs?: number | null; rowMinAgeMs?: number | null; rowLimit?: { used: number; max: number; nextAt: number | null; pending: number } | null; rows: Row[] }
 
 export type Me = { ownerIp: boolean; dev: boolean }
 
@@ -39,6 +39,8 @@ export type Extras = {
   readOnly?: boolean
   /** When the automatic stop switched refresh off (repeated blocks); null: not stopped. */
   stoppedAt?: number | null
+  /** When that stop ends on its own; null: the maintainer clears it. */
+  resumeAt?: number | null
   /** A panel button does nothing for data younger than this. */
   minAgeMs?: number
   /** This locale's place in the shared request queue; null when it has nothing queued. */

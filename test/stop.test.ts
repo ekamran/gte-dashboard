@@ -59,3 +59,56 @@ test('onStop is called once, when the stop trips', () => {
   s.block('translate.wordpress.org')
   assert.deepEqual(calls, [['translate.wordpress.org', T0 + 1000]])
 })
+
+function setupResume(file = join(mkdtempSync(join(tmpdir(), 'gte-stop-')), 'stop.json')) {
+  let t = T0
+  const logs: string[] = []
+  const resumed: number[] = []
+  const s = createStop({ file, now: () => t, log: (m) => logs.push(m), stopMs: 24 * HOUR, onResume: (at) => resumed.push(at) })
+  return { s, file, logs, resumed, clock: { set: (v: number) => { t = v } } }
+}
+
+test('a stop from 429s ends on its own after stopMs; the block times stay in the file', () => {
+  const h = setupResume()
+  for (let i = 0; i < 3; i++) h.s.block('a', 429)
+  assert.equal(h.s.resumeAt(), T0 + 24 * HOUR)
+  assert.equal(JSON.parse(readFileSync(h.file, 'utf8')).resumeAt, T0 + 24 * HOUR, 'written to the file')
+  h.clock.set(T0 + 24 * HOUR - 1)
+  assert.equal(h.s.stoppedAt(), T0, 'still stopped 1 ms before')
+  h.clock.set(T0 + 24 * HOUR)
+  assert.equal(h.s.stoppedAt(), null)
+  assert.equal(h.s.resumeAt(), null)
+  assert.deepEqual(h.resumed, [T0 + 24 * HOUR])
+  const f = JSON.parse(readFileSync(h.file, 'utf8'))
+  assert.deepEqual([f.stoppedAt, f.resumeAt, f.blocks.length], [null, null, 3], 'the file is kept with its blocks')
+  assert.match(h.logs.at(-1)!, /resumed/)
+})
+
+test('a 403 among the blocks in 24 h: no automatic end, the owner clears it', () => {
+  const h = setupResume()
+  h.s.block('a', 429)
+  h.s.block('a', 403)
+  h.s.block('a', 429)
+  assert.equal(h.s.stoppedAt(), T0)
+  assert.equal(h.s.resumeAt(), null)
+  h.clock.set(T0 + 30 * 24 * HOUR)
+  assert.equal(h.s.stoppedAt(), T0)
+  assert.deepEqual(h.resumed, [])
+})
+
+test('an old 403 (outside 24 h) does not block the automatic end', () => {
+  const h = setupResume()
+  h.s.block('a', 403)
+  h.clock.set(T0 + 25 * HOUR)
+  for (let i = 0; i < 3; i++) h.s.block('a', 429)
+  assert.equal(h.s.resumeAt(), T0 + 49 * HOUR)
+})
+
+test('the resume time survives a restart; an owner can edit it in the file', () => {
+  const a = setupResume()
+  for (let i = 0; i < 3; i++) a.s.block('a', 429)
+  const b = setupResume(a.file)
+  assert.equal(b.s.resumeAt(), T0 + 24 * HOUR)
+  b.clock.set(T0 + 24 * HOUR)
+  assert.equal(b.s.stoppedAt(), null)
+})

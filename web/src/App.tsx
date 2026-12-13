@@ -5,6 +5,7 @@ import { NewVersion } from '@/components/new-version'
 import { SiteHeader } from '@/components/site-header'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { useDashboard, type View } from '@/hooks/use-dashboard'
+import { resumeText } from '@/lib/logic'
 import { CoreView } from '@/views/core'
 import { LinksView } from '@/views/links'
 import { OverviewView } from '@/views/overview'
@@ -38,7 +39,7 @@ export default function App() {
                 <AlertDescription>
                   <p>
                     translate.wordpress.org limited the requests of this dashboard several times today, so the dashboard stopped every
-                    request to it on its own. The maintainer will check it before refresh comes back.
+                    request to it on its own. {resumeText(d.resumeAt, d.now(), (t) => new Date(t).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }))}
                   </p>
                   <p>Until then you see the last saved data. The update times show how old it is. Thank you for your patience.</p>
                 </AlertDescription>

@@ -489,3 +489,10 @@ export function queueScope(p: { pages?: number | null; loaded?: number | null; p
   if (pages > 5) return `${shown} Up to 5 pages are read in full.`
   return p?.pending ? `${shown} Loading the next page…` : shown
 }
+
+/** The stop banner: when refresh comes back. `at` formats the time for the reader (local time). */
+export function resumeText(resumeAt: number | null, now: number, at: (t: number) => string): string {
+  if (resumeAt === null) return 'The maintainer will check it before refresh comes back.'
+  if (resumeAt <= now) return 'Refresh comes back on its own in a moment.'
+  return `Refresh comes back on its own at ${at(resumeAt)}, in about ${durationText(resumeAt - now)}.`
+}

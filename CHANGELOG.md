@@ -9,6 +9,13 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-13
+
+### Added
+
+- The automatic stop ends on its own after `STOP_HOURS` (default 24) when all its blocks were 429s. `stop.json` keeps the block times and gets `resumeAt`. With a 403 (or 401/407/451) among the blocks, the owner still clears it by hand.
+- The stop banner says when refresh comes back. Slack gets a notice when refresh comes back on its own.
+
 ## [0.13.0] - 2026-12-13
 
 ### Changed
@@ -189,7 +196,8 @@ Versions before 0.8.0 were assigned afterwards, to group the history into meanin
 - Project store with atomic JSON persistence.
 - HTTP server, dashboard page and locale list.
 
-[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/emreerkan/gte-dashboard/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/emreerkan/gte-dashboard/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/emreerkan/gte-dashboard/compare/v0.11.1...v0.12.0

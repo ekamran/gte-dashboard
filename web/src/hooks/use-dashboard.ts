@@ -227,6 +227,7 @@ export function useDashboard() {
   // Read-only mode: no refresh at all, so a pause left over from before does not matter.
   const readOnly = Boolean(status?.readOnly || extras?.readOnly)
   const stoppedAt = status?.stoppedAt ?? extras?.stoppedAt ?? null
+  const resumeAt = status?.resumeAt ?? extras?.resumeAt ?? null
   const pausedUntil = readOnly ? null : activePause(status?.pausedUntil, extras?.pausedUntil, Date.now() + skew)
   useEffect(() => { if (status?.pausedUntil) void loadExtras() }, [status?.pausedUntil, loadExtras])
   useEffect(() => { if (extras?.pausedUntil) void loadStatus() }, [extras?.pausedUntil, loadStatus])
@@ -353,7 +354,7 @@ export function useDashboard() {
 
   /** Load the locale data again now (Developer mode changed what the server sends). */
   const reload = useCallback(() => { void loadStatus(); void loadExtras() }, [loadStatus, loadExtras])
-  return { reload, ui, update, goHome, locales, status, extras, error, pausedUntil, readOnly, stoppedAt, hidden, toggleProject, done, toggleRequest, setRequestsDone, recent, removeRecentLocale, now: () => Date.now() + skew, refreshPanel, refreshLocale, refreshAll, refreshProject }
+  return { reload, ui, update, goHome, locales, status, extras, error, pausedUntil, readOnly, stoppedAt, resumeAt, hidden, toggleProject, done, toggleRequest, setRequestsDone, recent, removeRecentLocale, now: () => Date.now() + skew, refreshPanel, refreshLocale, refreshAll, refreshProject }
 }
 
 function anyPending(x: Extras): boolean {
